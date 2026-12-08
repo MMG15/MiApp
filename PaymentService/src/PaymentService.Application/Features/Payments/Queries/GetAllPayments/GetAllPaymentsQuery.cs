@@ -3,5 +3,5 @@ using PaymentService.Application.Features.Payments.Common;
 
 namespace PaymentService.Application.Features.Payments.Queries.GetAllPayments;
 
-/// <summary>Listar todos los pagos procesados (útil para verificar el flujo).</summary>
+/// <summary>Lista todos los pagos.</summary>
 public record GetAllPaymentsQuery() : IRequest<IReadOnlyList<PaymentDto>>;

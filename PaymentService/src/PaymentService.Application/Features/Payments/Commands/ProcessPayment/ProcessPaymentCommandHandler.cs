@@ -25,9 +25,9 @@ public class ProcessPaymentCommandHandler : IRequestHandler<ProcessPaymentComman
 
     public async Task<PaymentDto> Handle(ProcessPaymentCommand request, CancellationToken cancellationToken)
     {
-        // IDEMPOTENCIA: si esta orden ya se procesó, devolvemos el mismo resultado.
-        // Importa porque el e-commerce reintenta ante fallas de red: si la primera
-        // respuesta se perdió, el reintento no genera un segundo cobro.
+        // Si la orden ya tiene un pago, se devuelve el existente
+        // para no registrar el mismo pago dos veces
+        // (por ejemplo, si se reintenta la llamada).
         var existing = await _repository.GetByOrderIdAsync(request.OrderId, cancellationToken);
         if (existing is not null)
         {
@@ -36,7 +36,7 @@ public class ProcessPaymentCommandHandler : IRequestHandler<ProcessPaymentComman
             return PaymentDto.FromEntity(existing);
         }
 
-        // La decisión (aprobar o rechazar) la toma la entidad: el handler solo orquesta
+        // Se crea el pago
         var payment = Payment.Process(request.OrderId, Money.Create(request.Amount, request.Currency));
 
         await _repository.AddAsync(payment, cancellationToken);

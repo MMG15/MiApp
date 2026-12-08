@@ -6,8 +6,8 @@ namespace MiApp.Domain.Entities;
 
 public class Order : BaseEntity
 {
-    // La lista real es privada: desde afuera solo se puede leer.
-    // Los ítems se agregan únicamente con AddItem(), que aplica las reglas.
+    // Ítems de la orden
+    // (se agregan con AddItem).
     private readonly List<OrderItem> _items = new();
 
     public Guid UserId { get; private set; }
@@ -18,7 +18,7 @@ public class Order : BaseEntity
 
     public IReadOnlyCollection<OrderItem> Items => _items.AsReadOnly();
 
-    // Calculado: suma de los subtotales (no se guarda en la base)
+    // Total de la orden
     public Money Total => _items.Aggregate(Money.Zero(), (total, item) => total.Add(item.Subtotal));
 
     private Order() { }
@@ -46,7 +46,7 @@ public class Order : BaseEntity
 
     public bool BelongsTo(Guid userId) => UserId == userId;
 
-    // Regla de negocio: solo se paga una orden pendiente y con al menos un ítem
+    // Verifica que la orden se pueda pagar
     public void EnsureCanBePaid()
     {
         if (Status != OrderStatus.Pending)
@@ -56,7 +56,7 @@ public class Order : BaseEntity
             throw new DomainException("La orden debe tener al menos un ítem.");
     }
 
-    // Transición Pending -> Paid
+    // Marca la orden como pagada
     public void MarkAsPaid(string transactionId)
     {
         EnsureCanBePaid();
@@ -68,7 +68,7 @@ public class Order : BaseEntity
         PaymentProcessedAt = DateTime.UtcNow;
     }
 
-    // Transición Pending -> PaymentRejected
+    // Marca el pago como rechazado
     public void MarkPaymentRejected(string? transactionId)
     {
         EnsureCanBePaid();

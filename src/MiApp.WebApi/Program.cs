@@ -15,15 +15,15 @@ using Polly.Extensions.Http;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ───────────── FASE 1: registro de servicios (DI) ─────────────
+// Registro de servicios
 
-// Capas propias: cada una registra lo suyo con un extension method
+// Servicios de cada capa
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
-// ── JWT (autenticación) ──
-// El secreto NO está en appsettings.json: en desarrollo viene de appsettings.Development.json
-// y en producción de la variable de entorno JwtSettings__Secret.
+// Autenticación JWT
+// La clave se lee de la configuración
+// (appsettings o variable de entorno).
 var jwtSecret = builder.Configuration["JwtSettings:Secret"];
 if (string.IsNullOrWhiteSpace(jwtSecret) || jwtSecret.Length < 32)
     throw new InvalidOperationException(
@@ -48,8 +48,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
-// ── Comunicación con PaymentService (typed client + IHttpClientFactory) ──
-// La URL sale de appsettings ("Services:Payment"): si cambia el puerto, se cambia ahí.
+// Cliente HTTP del servicio de pagos
+// La URL se lee de appsettings
 var paymentServiceUrl = builder.Configuration["Services:Payment"]
     ?? throw new InvalidOperationException("Falta la configuración Services:Payment.");
 
@@ -59,14 +59,14 @@ builder.Services.AddTransient<BearerTokenForwardingHandler>();
 builder.Services.AddHttpClient<IPaymentClient, PaymentClient>(client =>
     {
         client.BaseAddress = new Uri(paymentServiceUrl);
-        client.Timeout = TimeSpan.FromSeconds(10);           // tope total, con reintentos incluidos
+        client.Timeout = TimeSpan.FromSeconds(10);           // timeout total
     })
-    .AddHttpMessageHandler<BearerTokenForwardingHandler>()   // reenvía el JWT del usuario
+    .AddHttpMessageHandler<BearerTokenForwardingHandler>()   // agrega el token
     .AddPolicyHandler(HttpPolicyExtensions
-        .HandleTransientHttpError()                          // errores de red, 5xx y 408
+        .HandleTransientHttpError()                          // errores transitorios
         .Or<Polly.Timeout.TimeoutRejectedException>()
         .WaitAndRetryAsync(2, intento => TimeSpan.FromMilliseconds(300 * intento)))
-    .AddPolicyHandler(Policy.TimeoutAsync<HttpResponseMessage>(TimeSpan.FromSeconds(3))); // por intento
+    .AddPolicyHandler(Policy.TimeoutAsync<HttpResponseMessage>(TimeSpan.FromSeconds(3))); // timeout por intento
 
 builder.Services.AddTransient<GlobalExceptionHandler>();
 
@@ -81,7 +81,7 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Backend 2026 — Trabajo Final. Se comunica con PaymentService por HTTP."
     });
 
-    // Muestra en Swagger los comentarios /// de los controllers
+    // Comentarios XML en Swagger
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
     c.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFile));
 
@@ -108,10 +108,10 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// Aplica migraciones pendientes y crea el Admin inicial (SeedAdmin)
+// Migraciones y datos iniciales
 await DbInitializer.InitializeAsync(app.Services);
 
-// ───────────── FASE 2: pipeline de middleware (el orden importa) ─────────────
+// Pipeline de middleware
 
 if (app.Environment.IsDevelopment())
 {
@@ -119,9 +119,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseMiddleware<GlobalExceptionHandler>();   // atrapa las excepciones y las traduce a HTTP
-app.UseAuthentication();                       // ¿quién sos? (lee y valida el JWT)
-app.UseAuthorization();                        // ¿qué podés hacer? ([Authorize], roles)
+app.UseMiddleware<GlobalExceptionHandler>();   // manejo de errores
+app.UseAuthentication();                       // autenticación
+app.UseAuthorization();                        // autorización
 app.MapControllers();
 
 app.Run();

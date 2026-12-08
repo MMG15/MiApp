@@ -10,10 +10,10 @@ using Microsoft.Extensions.Logging;
 namespace MiApp.Infrastructure.Persistence.Seed;
 
 /// <summary>
-/// Se ejecuta al arrancar la API:
-/// 1. Aplica las migraciones pendientes (crea/actualiza miapp.db).
-/// 2. Crea el usuario Admin definido en "SeedAdmin" si todavía no existe.
-/// Así siempre hay un Admin disponible en runtime para usar los endpoints protegidos.
+/// Inicializa la base de datos:
+/// aplica las migraciones
+/// y crea el usuario Admin si no existe.
+/// Se ejecuta al iniciar la API.
 /// </summary>
 public static class DbInitializer
 {

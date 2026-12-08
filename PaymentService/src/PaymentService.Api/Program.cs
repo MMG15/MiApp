@@ -11,13 +11,13 @@ using PaymentService.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ───────────── FASE 1: registro de servicios (DI) ─────────────
+// Registro de servicios
 
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
-// JWT: PaymentService NO emite tokens, solo VALIDA los que emite el e-commerce.
-// Por eso usa el mismo Issuer, Audience y Secret.
+// Autenticación JWT
+// (misma configuración que el e-commerce)
 var jwtSecret = builder.Configuration["JwtSettings:Secret"];
 if (string.IsNullOrWhiteSpace(jwtSecret) || jwtSecret.Length < 32)
     throw new InvalidOperationException(
@@ -79,13 +79,13 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// Aplica las migraciones pendientes al arrancar (crea payments.db)
+// Aplica las migraciones al iniciar
 using (var scope = app.Services.CreateScope())
 {
     await scope.ServiceProvider.GetRequiredService<PaymentDbContext>().Database.MigrateAsync();
 }
 
-// ───────────── FASE 2: pipeline de middleware ─────────────
+// Pipeline de middleware
 
 if (app.Environment.IsDevelopment())
 {

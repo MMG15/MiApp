@@ -10,10 +10,10 @@ public class Product : BaseEntity
     public int Stock { get; private set; }
     public bool IsActive { get; private set; }
 
-    // Constructor privado para EF Core
+    // Constructor para EF Core
     private Product() { Name = null!; Description = null!; }
 
-    // Factory method: única forma de crear un producto válido
+    // Crea un producto
     public static Product Create(string name, string description, decimal price, int stock)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -40,7 +40,7 @@ public class Product : BaseEntity
         Price = newPrice;
     }
 
-    // También se usa para devolver el stock cuando un pago es rechazado
+    // Agrega stock
     public void AddStock(int quantity)
     {
         if (quantity <= 0)
@@ -48,7 +48,7 @@ public class Product : BaseEntity
         Stock += quantity;
     }
 
-    // Regla de negocio: solo se descuenta stock de productos activos y con stock suficiente
+    // Descuenta stock
     public void RemoveStock(int quantity)
     {
         if (!IsActive)

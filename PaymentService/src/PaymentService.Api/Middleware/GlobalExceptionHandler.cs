@@ -35,7 +35,7 @@ public class GlobalExceptionHandler : IMiddleware
         }
         catch (DbUpdateException ex)
         {
-            // Dos requests simultáneas para la misma orden: el índice único frena la segunda
+            // Conflicto al guardar en la base de datos
             _logger.LogWarning(ex, "Database conflict");
             await WriteAsync(context, StatusCodes.Status409Conflict,
                 new { error = "Esa orden ya se está procesando o ya fue procesada." });

@@ -3,8 +3,8 @@ using PaymentService.Domain.Entities;
 namespace PaymentService.Application.Features.Payments.Common;
 
 /// <summary>
-/// DTO de salida (contrato de respuesta). Es lo que recibe el e-commerce:
-/// { paymentId, orderId, status, transactionId, amount, currency, reason, processedAt }
+/// Datos del pago que devuelve la API.
+/// Incluye el estado, la transacción y el monto.
 /// </summary>
 public record PaymentDto(
     Guid PaymentId,

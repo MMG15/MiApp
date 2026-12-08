@@ -15,11 +15,11 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.Status).IsRequired();
         builder.Property(o => o.CreatedAt).IsRequired();
 
-        // Datos que agrega el pago (vienen de PaymentService)
+        // Datos del pago
         builder.Property(o => o.TransactionId).HasMaxLength(50);
         builder.Property(o => o.PaymentProcessedAt);
 
-        // Total es calculado (Money): no es una columna
+        // El total no se guarda en la base
         builder.Ignore(o => o.Total);
 
         builder.HasMany(o => o.Items)
@@ -27,7 +27,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
             .HasForeignKey(i => i.OrderId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // EF lee y escribe la lista privada _items (Items es de solo lectura)
+        // Mapeo de los ítems
         builder.Navigation(o => o.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
 
         builder.HasIndex(o => o.UserId);

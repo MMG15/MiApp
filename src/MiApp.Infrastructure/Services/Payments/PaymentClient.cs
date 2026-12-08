@@ -6,9 +6,9 @@ using Microsoft.Extensions.Logging;
 namespace MiApp.Infrastructure.Services.Payments;
 
 /// <summary>
-/// Adaptador HTTP: implementa el puerto IPaymentClient llamando a PaymentService.
-/// Es un "typed client": el HttpClient lo crea y configura IHttpClientFactory
-/// (BaseAddress, timeout, reintentos) en Program.cs; acá solo se usa.
+/// Cliente HTTP del servicio de pagos.
+/// Implementa IPaymentClient.
+/// Se configura en Program.cs.
 /// </summary>
 public class PaymentClient : IPaymentClient
 {
@@ -33,13 +33,13 @@ public class PaymentClient : IPaymentClient
         HttpResponseMessage response;
         try
         {
-            // System.Text.Json serializa el DTO a JSON (camelCase)
+            // Envía la solicitud de pago
             response = await _httpClient.PostAsJsonAsync(ProcessPaymentPath, body, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
-            // Servicio apagado (HttpRequestException), timeout (TaskCanceledException
-            // o TimeoutRejectedException de Polly) después de agotar los reintentos.
+            // El servicio no respondió
+            // o hubo un error de conexión.
             _logger.LogWarning(ex, "No se pudo contactar a PaymentService para la orden {OrderId}", request.OrderId);
             throw new ServiceUnavailableException(UnavailableMessage, ex);
         }
@@ -62,7 +62,7 @@ public class PaymentClient : IPaymentClient
         }
     }
 
-    // Contrato HTTP (cómo viaja el JSON). Es propio del e-commerce: no comparte clases con PaymentService.
+    // Modelos de la solicitud y la respuesta
     private sealed record ProcessPaymentHttpRequest(Guid OrderId, decimal Amount, string Currency);
 
     private sealed record ProcessPaymentHttpResponse(

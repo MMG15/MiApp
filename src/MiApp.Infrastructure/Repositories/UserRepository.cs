@@ -15,7 +15,7 @@ public class UserRepository : IUserRepository
     public async Task<User?> GetByIdAsync(Guid id, CancellationToken ct = default)
         => await _context.Users.FindAsync(new object[] { id }, ct);
 
-    // El Email ya viene normalizado por el Value Object; EF usa la conversión para comparar
+    // Búsqueda por email
     public async Task<User?> GetByEmailAsync(Email email, CancellationToken ct = default)
         => await _context.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
 

@@ -3,7 +3,7 @@ using MediatR;
 
 namespace PaymentService.Application.Common.Behaviors;
 
-/// <summary>Corre los validadores de FluentValidation antes de llegar al handler.</summary>
+/// <summary>Valida la request antes del handler.</summary>
 public class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {

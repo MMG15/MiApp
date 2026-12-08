@@ -4,10 +4,10 @@ using Microsoft.Net.Http.Headers;
 namespace MiApp.WebApi.Http;
 
 /// <summary>
-/// DelegatingHandler: se mete en el "pipeline" del HttpClient hacia PaymentService
-/// y copia el JWT del usuario que hizo la request al e-commerce.
-/// Así PaymentService puede validar que la llamada viene de un usuario autenticado
-/// (los dos servicios comparten Issuer, Audience y Secret del JWT).
+/// Reenvía el token del usuario
+/// en las llamadas al servicio de pagos
+/// (agrega el header Authorization).
+/// Se registra en Program.cs.
 /// </summary>
 public class BearerTokenForwardingHandler : DelegatingHandler
 {

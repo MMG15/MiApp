@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace PaymentService.Application.Features.Payments.Commands.ProcessPayment;
 
-/// <summary>Valida el FORMATO de la request. La regla de aprobación está en el dominio (Payment).</summary>
+/// <summary>Validaciones del comando.</summary>
 public class ProcessPaymentCommandValidator : AbstractValidator<ProcessPaymentCommand>
 {
     public ProcessPaymentCommandValidator()

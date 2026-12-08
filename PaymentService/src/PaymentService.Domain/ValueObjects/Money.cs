@@ -2,13 +2,13 @@ using PaymentService.Domain.Exceptions;
 
 namespace PaymentService.Domain.ValueObjects;
 
-/// <summary>Dinero = monto + moneda. Inmutable y con igualdad por valor.</summary>
+/// <summary>Monto y moneda.</summary>
 public sealed class Money : ValueObject
 {
     public decimal Amount { get; }
     public string Currency { get; }
 
-    // EF Core usa este constructor para reconstruir el valor desde la base
+    // Usado por EF Core
     private Money(decimal amount, string currency)
     {
         Amount = amount;

@@ -2,7 +2,7 @@ using MiApp.Domain.Entities;
 
 namespace MiApp.Application.Features.Ordenes.Common;
 
-/// <summary>DTO de salida: lo que la API muestra de una orden (nunca la entidad).</summary>
+/// <summary>Datos de una orden.</summary>
 public record OrdenDto(
     Guid Id,
     Guid UserId,

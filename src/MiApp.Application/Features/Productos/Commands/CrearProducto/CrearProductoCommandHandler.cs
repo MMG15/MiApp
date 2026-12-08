@@ -20,7 +20,7 @@ public class CrearProductoCommandHandler : IRequestHandler<CrearProductoCommand,
     {
         var nombre = request.Nombre.Trim();
 
-        // El repositorio compara sin distinguir mayúsculas: "Laptop" y "laptop" son el mismo producto
+        // Verifica que el producto no exista
         if (await _repository.ExistsAsync(nombre, cancellationToken))
             throw new DomainException($"Ya existe un producto con el nombre '{nombre}'.");
 

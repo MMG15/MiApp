@@ -10,12 +10,12 @@ public class OrderItem : BaseEntity
     public int Quantity { get; private set; }
     public decimal UnitPrice { get; private set; }
 
-    // Calculado: no se guarda en la base (se ignora en la configuración de EF)
+    // Subtotal del ítem
     public Money Subtotal => Money.Create(UnitPrice).Multiply(Quantity);
 
     private OrderItem() { }
 
-    // internal: solo Order (mismo proyecto Domain) puede crear ítems
+    // Crea un ítem
     internal static OrderItem Create(Guid productId, int quantity, decimal unitPrice)
     {
         if (productId == Guid.Empty)

@@ -29,7 +29,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterR
 
     public async Task<RegisterResponse> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
-        // Normalizamos ANTES de buscar duplicados: " Ana@X.com" y "ana@x.com" son el mismo email
+        // Normaliza el email y verifica que no exista
         var email = Email.Create(request.Email);
 
         if (await _userRepository.ExistsAsync(email, cancellationToken))
@@ -37,8 +37,8 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterR
 
         var passwordHash = _passwordHasher.Hash(request.Password);
 
-        // Todo registro público queda como Customer. Los Admin se crean con el seed
-        // o los promueve otro Admin (PUT /api/users/{id}/role).
+        // Los usuarios nuevos se registran como Customer
+        // (los Admin se crean por seed o por cambio de rol).
         var user = User.Create(request.Name, email, passwordHash, UserRole.Customer);
 
         await _userRepository.AddAsync(user, cancellationToken);

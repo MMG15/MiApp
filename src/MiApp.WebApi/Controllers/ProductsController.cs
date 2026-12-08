@@ -16,7 +16,7 @@ public class ProductsController : ControllerBase
 
     public ProductsController(IMediator mediator) => _mediator = mediator;
 
-    /// <summary>Obtener todos los productos (requiere JWT)</summary>
+    /// <summary>Obtener todos los productos</summary>
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken ct)
     {
@@ -24,7 +24,7 @@ public class ProductsController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>Obtener producto por ID (requiere JWT)</summary>
+    /// <summary>Obtener un producto</summary>
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
@@ -32,7 +32,7 @@ public class ProductsController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>Crear un producto (solo Admin)</summary>
+    /// <summary>Crear un producto (Admin)</summary>
     [HttpPost]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create([FromBody] CrearProductoCommand command, CancellationToken ct)

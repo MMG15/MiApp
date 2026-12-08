@@ -13,7 +13,7 @@ public class AuthController : ControllerBase
 
     public AuthController(IMediator mediator) => _mediator = mediator;
 
-    /// <summary>Registrar un nuevo usuario (rol: Customer)</summary>
+    /// <summary>Registrar un usuario</summary>
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterCommand command, CancellationToken ct)
     {
@@ -21,7 +21,7 @@ public class AuthController : ControllerBase
         return Created(string.Empty, result);
     }
 
-    /// <summary>Iniciar sesión y obtener JWT</summary>
+    /// <summary>Iniciar sesión</summary>
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginCommand command, CancellationToken ct)
     {

@@ -27,7 +27,7 @@ public class CambiarRolCommandHandler : IRequestHandler<CambiarRolCommand, Cambi
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Ojo: el usuario tiene que volver a loguearse para que su nuevo token tenga el rol nuevo
+        // Devuelve el usuario actualizado
         return new CambiarRolResponse(user.Id, user.Email.Value, user.Role.ToString());
     }
 }

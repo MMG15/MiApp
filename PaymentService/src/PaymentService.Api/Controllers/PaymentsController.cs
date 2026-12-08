@@ -9,7 +9,7 @@ namespace PaymentService.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]   // -> /api/payments
-[Authorize]                   // exige un JWT válido emitido por el e-commerce
+[Authorize]                   // requiere autenticación
 public class PaymentsController : ControllerBase
 {
     private readonly IMediator _mediator;
@@ -17,9 +17,9 @@ public class PaymentsController : ControllerBase
     public PaymentsController(IMediator mediator) => _mediator = mediator;
 
     /// <summary>
-    /// Procesar el pago de una orden. Responde 200 con status "Approved" o "Rejected".
-    /// Regla: se aprueba si la moneda es ARS y el monto es menor a 100000.
-    /// Es idempotente: si la orden ya tiene un pago, devuelve el mismo resultado.
+    /// Procesa el pago de una orden.
+    /// Devuelve el resultado del pago.
+    /// Si la orden ya tiene un pago, devuelve el existente.
     /// </summary>
     [HttpPost("process")]
     public async Task<IActionResult> Process([FromBody] ProcessPaymentRequest request, CancellationToken ct)
@@ -39,5 +39,5 @@ public class PaymentsController : ControllerBase
         => Ok(await _mediator.Send(new GetAllPaymentsQuery(), ct));
 }
 
-/// <summary>Body de POST /api/payments/process: { "orderId": "...", "amount": 45000, "currency": "ARS" }</summary>
+/// <summary>Datos para procesar un pago.</summary>
 public record ProcessPaymentRequest(Guid OrderId, decimal Amount, string? Currency);

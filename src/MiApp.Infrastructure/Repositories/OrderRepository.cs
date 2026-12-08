@@ -11,7 +11,7 @@ public class OrderRepository : IOrderRepository
 
     public OrderRepository(AppDbContext context) => _context = context;
 
-    // Con tracking: se usa para modificar la orden (confirmar el pago)
+    // Obtiene una orden con sus ítems
     public async Task<Order?> GetByIdAsync(Guid id, CancellationToken ct = default)
         => await _context.Orders
             .Include(o => o.Items)

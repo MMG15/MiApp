@@ -12,14 +12,14 @@ namespace MiApp.WebApi.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]   // -> /api/orders
-[Authorize]                   // todos los endpoints requieren JWT
+[Authorize]                   // requiere autenticación
 public class OrdersController : ControllerBase
 {
     private readonly IMediator _mediator;
 
     public OrdersController(IMediator mediator) => _mediator = mediator;
 
-    /// <summary>Crear una orden. Descuenta stock y queda en estado Pending.</summary>
+    /// <summary>Crear una orden.</summary>
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CrearOrdenRequest request, CancellationToken ct)
     {
@@ -29,9 +29,9 @@ public class OrdersController : ControllerBase
     }
 
     /// <summary>
-    /// Confirmar (pagar) una orden: el e-commerce llama a PaymentService por HTTP.
-    /// Aprobado → Paid. Rechazado → PaymentRejected (devuelve el stock).
-    /// Si PaymentService no responde → 503 y la orden sigue Pending.
+    /// Confirmar (pagar) una orden.
+    /// Devuelve el resultado del pago.
+    /// Puede devolver error si el servicio de pagos no está disponible.
     /// </summary>
     [HttpPost("{id:guid}/confirm")]
     public async Task<IActionResult> Confirm(Guid id, CancellationToken ct)
@@ -40,7 +40,7 @@ public class OrdersController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>Ver una orden (el dueño o un Admin).</summary>
+    /// <summary>Ver una orden.</summary>
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
@@ -53,12 +53,12 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> GetMine(CancellationToken ct)
         => Ok(await _mediator.Send(new GetMisOrdenesQuery(User.GetUserId()), ct));
 
-    /// <summary>Todas las órdenes del sistema (solo Admin).</summary>
+    /// <summary>Todas las órdenes (Admin).</summary>
     [HttpGet]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> GetAll(CancellationToken ct)
         => Ok(await _mediator.Send(new GetAllOrdenesQuery(), ct));
 }
 
-/// <summary>Body de POST /api/orders. El usuario sale del token, no del body.</summary>
+/// <summary>Datos para crear una orden.</summary>
 public record CrearOrdenRequest(List<OrderItemInput> Items);

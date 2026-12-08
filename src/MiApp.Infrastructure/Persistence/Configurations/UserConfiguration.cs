@@ -14,8 +14,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Id).ValueGeneratedNever();
         builder.Property(u => u.Name).IsRequired().HasMaxLength(100);
 
-        // Value Object Email <-> columna de texto.
-        // Al guardar se escribe email.Value; al leer se reconstruye con Email.Create().
+        // Conversión del email
+        // para guardarlo como texto.
         builder.Property(u => u.Email)
             .HasConversion(email => email.Value, value => Email.Create(value))
             .IsRequired()

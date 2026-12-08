@@ -7,7 +7,7 @@ namespace MiApp.Domain.Entities;
 public class User : BaseEntity
 {
     public string Name { get; private set; }
-    public Email Email { get; private set; }   // Value Object: siempre válido y normalizado
+    public Email Email { get; private set; }   // Value Object
     public string PasswordHash { get; private set; }
     public UserRole Role { get; private set; }
 

@@ -30,14 +30,14 @@ public class CrearOrdenCommandHandler : IRequestHandler<CrearOrdenCommand, Crear
             var product = await _productRepository.GetByIdAsync(item.ProductId, cancellationToken)
                 ?? throw new ProductNotFoundException(item.ProductId);
 
-            // Las reglas (producto activo, stock suficiente) viven en la entidad Product
+            // Descuenta el stock del producto
             product.RemoveStock(item.Quantity);
             order.AddItem(product.Id, item.Quantity, product.Price);
         }
 
         await _orderRepository.AddAsync(order, cancellationToken);
 
-        // Una sola llamada a SaveChanges: la orden y el descuento de stock se guardan juntos
+        // Guarda la orden
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new CrearOrdenResponse(order.Id, order.Total.Amount, order.Status.ToString(), order.CreatedAt);

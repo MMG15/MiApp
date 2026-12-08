@@ -5,11 +5,11 @@ using PaymentService.Domain.ValueObjects;
 namespace PaymentService.Domain.Entities;
 
 /// <summary>
-/// Un intento de pago de una orden del e-commerce.
+/// Pago de una orden.
 ///
-/// REGLA DE NEGOCIO (vive acá, en el dominio):
-///   - Se aprueba si la moneda es ARS y el monto es MENOR a 100.000.
-///   - En cualquier otro caso se rechaza, con el motivo.
+/// Reglas:
+///   - Se aprueba si es en pesos y no supera el límite.
+///   - En otro caso se rechaza.
 /// </summary>
 public class Payment : BaseEntity
 {
@@ -23,10 +23,10 @@ public class Payment : BaseEntity
     public string? Reason { get; private set; }
     public DateTime ProcessedAt { get; private set; }
 
-    // Constructor privado para EF Core
+    // Constructor para EF Core
     private Payment() { Amount = null!; TransactionId = null!; }
 
-    // Factory method: la única forma de crear un pago, y ya sale aprobado o rechazado
+    // Crea el pago y define su estado
     public static Payment Process(Guid orderId, Money amount)
     {
         if (orderId == Guid.Empty)
@@ -63,7 +63,7 @@ public class Payment : BaseEntity
         return (PaymentStatus.Approved, null);
     }
 
-    // Ejemplo: TX-9F3C1A2B
+    // Formato: TX-XXXXXXXX
     private static string GenerateTransactionId()
         => $"TX-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}";
 }

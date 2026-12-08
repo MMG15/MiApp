@@ -4,7 +4,7 @@ namespace MiApp.WebApi.Extensions;
 
 public static class ClaimsPrincipalExtensions
 {
-    /// <summary>Lee el Id del usuario del claim NameIdentifier del JWT.</summary>
+    /// <summary>Obtiene el Id del usuario autenticado.</summary>
     public static Guid GetUserId(this ClaimsPrincipal user)
     {
         var value = user.FindFirstValue(ClaimTypes.NameIdentifier);

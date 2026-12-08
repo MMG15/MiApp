@@ -14,11 +14,11 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 
         builder.Property(p => p.OrderId).IsRequired();
 
-        // Una orden se paga una sola vez: refuerza la idempotencia a nivel base de datos
+        // Un pago por orden
         builder.HasIndex(p => p.OrderId).IsUnique();
 
-        // Value Object Money como "complex type" (EF Core 8): se guarda en dos columnas
-        // de la misma tabla Payments (Amount y Currency), sin tabla ni Id propios.
+        // Money se guarda en dos columnas
+        // (Amount y Currency).
         builder.ComplexProperty(p => p.Amount, money =>
         {
             money.Property(m => m.Amount).HasColumnName("Amount").HasColumnType("decimal(18,2)").IsRequired();

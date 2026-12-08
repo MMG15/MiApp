@@ -1,8 +1,8 @@
 namespace MiApp.Application.Common.Exceptions;
 
 /// <summary>
-/// Un servicio externo (en este sistema, PaymentService) no respondió a tiempo o falló.
-/// El middleware la traduce a HTTP 503 Service Unavailable.
+/// Un servicio externo no está disponible.
+/// Se responde con 503.
 /// </summary>
 public class ServiceUnavailableException : Exception
 {

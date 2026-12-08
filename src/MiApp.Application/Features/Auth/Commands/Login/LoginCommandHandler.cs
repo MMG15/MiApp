@@ -21,10 +21,10 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResponse>
 
     public async Task<LoginResponse> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        // El Value Object normaliza el email (trim + minúsculas)
+        // Normaliza el email
         var email = Email.Create(request.Email);
 
-        // Mismo mensaje para "no existe" y "contraseña incorrecta": no damos pistas a un atacante
+        // Mensaje genérico si las credenciales no son válidas
         var user = await _userRepository.GetByEmailAsync(email, cancellationToken)
             ?? throw new DomainException("Email o contraseña incorrectos.");
 
