@@ -125,3 +125,6 @@ app.UseAuthorization();                        // autorización
 app.MapControllers();
 
 app.Run();
+
+// Exposed for integration tests (WebApplicationFactory)
+public partial class Program { }

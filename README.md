@@ -1,197 +1,84 @@
-# MiApp — Sistema distribuido: E-commerce + PaymentService
+# MiApp — E-commerce + PaymentService (.NET 8 microservices)
 
-**Asignatura:** Backend (Optativa II) 2026 — Trabajo Final Integrador
-**Opción elegida:** **Opción 1 — PaymentService** (flujo request/response y manejo de estados de la orden)
+[![CI](https://github.com/MMG15/MiApp/actions/workflows/ci.yml/badge.svg)](https://github.com/MMG15/MiApp/actions/workflows/ci.yml)
 
-Dos proyectos .NET 8 independientes, cada uno con su propia solución, su propio puerto y su propia base de datos,
-comunicados **solo por HTTP** (`HttpClient` vía `IHttpClientFactory`).
-
-> **Organización del repo:** un solo repositorio con dos carpetas.
-> - `/` (raíz) → **E-commerce** (`MiApp.sln`, carpeta `src/`)
-> - `/PaymentService` → **PaymentService** (`PaymentService/PaymentService.sln`, carpeta `PaymentService/src/`)
+Two independent ASP.NET Core services, each with its own database, talking **only over HTTP**.
+An order is created in the e-commerce API; confirming it calls PaymentService, and the order's state
+follows the payment result — including what happens when PaymentService is down.
 
 ```
-Cliente (Swagger)
-      │  POST /api/orders/{id}/confirm   (con JWT)
-      ▼
-┌────────────────────────┐    HttpClient + JWT     ┌────────────────────────┐
-│ E-commerce API  :7100  │ ──────────────────────▶ │ PaymentService  :7200  │
-│ Products·Orders·Users  │   { orderId, amount }   │ Aprueba/rechaza pagos  │
-│ miapp.db (SQLite)      │ ◀────────────────────── │ payments.db (SQLite)   │
-└────────────────────────┘ { status, transactionId }└────────────────────────┘
+Client ──JWT──▶ E-commerce API :7100 ──HTTP + forwarded JWT──▶ PaymentService :7200
+                Products · Orders · Users                       Approve / reject payments
+                miapp.db (SQLite)                               payments.db (SQLite)
 ```
 
----
+> Documentación completa en castellano: [README.es.md](README.es.md)
 
-## 1. Requisitos
+## Highlights
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- Nada más: las bases SQLite se crean solas y las migraciones se aplican al arrancar cada servicio.
-  (Opcional: `dotnet tool install --global dotnet-ef` para crear migraciones nuevas.)
+- **Clean Architecture** in both services (Domain → Application → Infrastructure → API), with business rules in
+  rich domain entities and value objects (`Order`, `Payment`, `Money`, `Email`).
+- **CQRS with MediatR** and pipeline behaviors for **FluentValidation** and logging.
+- **JWT auth with roles** (Admin / Customer); the token is forwarded service-to-service by a `DelegatingHandler`,
+  so PaymentService is never open.
+- **Resilience:** typed `HttpClient` with **Polly** retries (2× with backoff) and per-attempt + total timeouts.
+  If PaymentService is unreachable the order stays `Pending` and the API answers `503` — nothing is half-saved.
+- **Idempotent payments:** unique index on `OrderId`, so a retried confirmation never charges twice.
+- **Stock consistency:** stock is reserved when the order is created and returned if the payment is rejected.
+- **EF Core** migrations applied on startup; global exception middleware maps domain errors to HTTP codes.
 
-## 2. Cómo levantar los dos servicios
+## Tests — 40, run on every push
 
-Abrí **dos terminales** desde la raíz del repo. Levantá primero PaymentService.
+| Project | What it covers |
+|---|---|
+| `tests/MiApp.UnitTests` (26) | Domain rules (orders, stock, money, email) and the order-confirmation use case with hand-written fakes: approved, rejected (stock returned), payment service down (nothing saved), another user's order (never charged), double payment |
+| `tests/MiApp.IntegrationTests` (6) | The real API via `WebApplicationFactory`: JWT auth, roles (401/403), EF Core + SQLite migrations, full buy-and-pay flow, rejected payment, 503 when PaymentService is down |
+| `PaymentService/tests/PaymentService.UnitTests` (8) | Approval rule (currency, limit), transaction IDs, invalid input |
 
-**Terminal 1 — PaymentService (puerto 7200)**
 ```bash
-dotnet run --project PaymentService/src/PaymentService.Api
+dotnet test MiApp.sln
+dotnet test PaymentService/PaymentService.sln
 ```
 
-**Terminal 2 — E-commerce (puerto 7100)**
+## Run it
+
+**Docker (both services):**
 ```bash
-dotnet run --project src/MiApp.WebApi
+docker compose up --build
 ```
+Swagger: http://localhost:7100/swagger (e-commerce) · http://localhost:7200/swagger (payments).
+Demo admin: `admin@sistema.com` / `Admin123!` (local only).
 
-| Servicio       | URL base                | Swagger                               | Base de datos |
-|----------------|-------------------------|---------------------------------------|---------------|
-| E-commerce     | `http://localhost:7100` | http://localhost:7100/swagger         | `src/MiApp.WebApi/miapp.db` |
-| PaymentService | `http://localhost:7200` | http://localhost:7200/swagger         | `PaymentService/src/PaymentService.Api/payments.db` |
+**Without Docker:** `dotnet run --project PaymentService/src/PaymentService.Api` and, in another terminal,
+`dotnet run --project src/MiApp.WebApi`.
 
-Al arrancar, cada servicio ejecuta `Database.MigrateAsync()` (crea o actualiza su base).
-El e-commerce además crea el **usuario Admin** si no existe.
+## Payment rule
 
-> La URL de PaymentService que usa el e-commerce está en `src/MiApp.WebApi/appsettings.json`
-> → `"Services": { "Payment": "http://localhost:7200/" }`. Si cambiás el puerto de PaymentService
-> (en su `Properties/launchSettings.json`), cambiá también esa clave.
+| Condition | Result |
+|---|---|
+| Currency other than ARS | Rejected |
+| Amount ≥ 100,000 ARS | Rejected |
+| 0 < amount < 100,000 ARS | Approved |
+| Amount ≤ 0 or missing order | 400 (not stored) |
 
-## 3. Usuario Admin de prueba
+## API
 
-| Email               | Contraseña  | Rol   |
-|---------------------|-------------|-------|
-| `admin@sistema.com` | `Admin123!` | Admin |
+| Method | Route | Access |
+|---|---|---|
+| POST | `/api/auth/register` · `/api/auth/login` | Public |
+| GET | `/api/products` · `/api/products/{id}` | Signed in |
+| POST | `/api/products` | Admin |
+| POST | `/api/orders` | Signed in |
+| POST | `/api/orders/{id}/confirm` | Order owner — calls PaymentService |
+| GET | `/api/orders/{id}` · `/api/orders/my` | Owner or Admin |
+| GET | `/api/orders` | Admin |
+| PUT | `/api/users/{id}/role` | Admin |
+| POST/GET | `/api/payments/...` (PaymentService) | JWT required |
 
-- Lo crea `DbInitializer` al iniciar el e-commerce (sección `SeedAdmin` de `appsettings.Development.json`).
-- Todo usuario que se registra queda como **Customer**. Un Admin puede promoverlo con
-  `PUT /api/users/{id}/role` → `{ "rol": "Admin" }` (el usuario tiene que volver a loguearse para que su token tenga el rol nuevo).
+## Stack
 
-## 4. Regla de negocio de PaymentService
+.NET 8 · ASP.NET Core · EF Core 8 · SQLite · MediatR · FluentValidation · Polly · JWT · BCrypt · Swagger ·
+xUnit · WebApplicationFactory · Docker Compose · GitHub Actions
 
-La regla vive en la entidad de dominio `Payment.Process(...)`
-(`PaymentService/src/PaymentService.Domain/Entities/Payment.cs`):
-
-| Condición                                   | Resultado    | Motivo (`reason`)                                  |
-|---------------------------------------------|--------------|----------------------------------------------------|
-| Moneda distinta de `ARS`                    | **Rejected** | "Solo se aceptan pagos en ARS."                    |
-| Monto **≥ 100.000 ARS**                     | **Rejected** | "El monto ... supera el límite de aprobación ..."  |
-| Monto **> 0 y < 100.000 ARS**               | **Approved** | —                                                  |
-| Monto ≤ 0 u `orderId` vacío                 | **400 Bad Request** (validación, no se registra el pago) |
-
-Todos los pagos (aprobados o rechazados) se guardan con un `transactionId` con formato `TX-XXXXXXXX`.
-
-**Idempotencia:** el `orderId` tiene índice único. Si llega dos veces el mismo `orderId`,
-PaymentService devuelve el pago ya registrado y no crea uno nuevo (evita cobrar dos veces cuando el e-commerce reintenta).
-
-## 5. Qué hace el e-commerce con la respuesta
-
-Estados de la orden (`OrderStatus`): `Pending` → `Paid` | `PaymentRejected`
-
-| Situación                                  | Estado de la orden | Respuesta al cliente |
-|--------------------------------------------|--------------------|----------------------|
-| PaymentService responde `Approved`         | **Paid** (se guarda `transactionId` y fecha) | `200` |
-| PaymentService responde `Rejected`         | **PaymentRejected** y **se devuelve el stock** | `200` con el motivo |
-| PaymentService **apagado o no responde**   | **sigue Pending** (no se guarda nada) | `503` "El servicio de pagos no está disponible... podés volver a confirmarla más tarde" |
-| La orden no está Pending (ya pagada/rechazada) | sin cambios | `400` |
-| La orden es de otro usuario                | sin cambios | `403` |
-
-**Resiliencia (punto extra):** el `HttpClient` tipado tiene timeout total de 10 s, timeout por intento de 3 s
-y **2 reintentos con Polly** (300 ms y 600 ms) ante errores de red, 5xx, 408 o timeout.
-
-## 6. Decisión sobre JWT entre servicios
-
-La llamada e-commerce → PaymentService **va protegida con JWT**.
-PaymentService no emite tokens: valida los del e-commerce con el mismo `Issuer`, `Audience` y `Secret`.
-Un `DelegatingHandler` (`BearerTokenForwardingHandler`) reenvía el header `Authorization` del usuario
-que confirmó la orden. Así PaymentService no queda abierto: sin token responde `401`.
-
-El `Secret` **no** está en `appsettings.json`: está en `appsettings.Development.json` (solo para desarrollo).
-En producción se pasa por variable de entorno: `JwtSettings__Secret=...`.
-
-## 7. Endpoints
-
-### E-commerce — `http://localhost:7100`
-
-| Método | Ruta                          | Acceso         | Descripción |
-|--------|-------------------------------|----------------|-------------|
-| POST   | `/api/auth/register`          | Público        | Registra un usuario (rol Customer) y devuelve token |
-| POST   | `/api/auth/login`             | Público        | Devuelve el JWT |
-| GET    | `/api/products`               | Logueado       | Lista productos |
-| GET    | `/api/products/{id}`          | Logueado       | Un producto |
-| POST   | `/api/products`               | **Admin**      | Crea un producto |
-| POST   | `/api/orders`                 | Logueado       | Crea una orden (descuenta stock, queda `Pending`) |
-| POST   | `/api/orders/{id}/confirm`    | Dueño          | **Confirma/paga: llama a PaymentService** |
-| GET    | `/api/orders/{id}`            | Dueño o Admin  | Detalle de una orden |
-| GET    | `/api/orders/my`              | Logueado       | Mis órdenes |
-| GET    | `/api/orders`                 | **Admin**      | Todas las órdenes |
-| PUT    | `/api/users/{id}/role`        | **Admin**      | Cambia el rol de un usuario |
-
-### PaymentService — `http://localhost:7200` (todos requieren JWT)
-
-| Método | Ruta                              | Descripción |
-|--------|-----------------------------------|-------------|
-| POST   | `/api/payments/process`           | Recibe `{ orderId, amount, currency? }` → `{ paymentId, orderId, status, transactionId, amount, currency, reason, processedAt }` |
-| GET    | `/api/payments/order/{orderId}`   | Pago de una orden |
-| GET    | `/api/payments`                   | Todos los pagos |
-
-## 8. Reproducir el flujo completo con Swagger
-
-1. Levantá los dos servicios (sección 2).
-2. En http://localhost:7100/swagger → `POST /api/auth/login` con el Admin → copiá el `token`.
-3. Botón **Authorize** → pegá **solo el token** (sin la palabra "Bearer").
-4. `POST /api/products` → `{ "nombre": "Mouse", "descripcion": "Óptico", "precio": 15000, "stock": 10 }` → copiá el `id`.
-   Creá otro caro: `{ "nombre": "Notebook", "descripcion": "i7", "precio": 900000, "stock": 5 }`.
-5. `POST /api/auth/register` con un cliente → copiá su `token` y volvé a **Authorize** con ese token.
-6. `POST /api/orders` → `{ "items": [ { "productId": "<id Mouse>", "quantity": 2 } ] }` → estado `Pending`, total 30000.
-7. `POST /api/orders/{id}/confirm` → **`Paid`** con `transactionId`.
-8. Verificá en http://localhost:7200/swagger (Authorize con el mismo token) → `GET /api/payments/order/{orderId}` → `Approved`, mismo `transactionId`.
-9. Repetí 6–7 con la Notebook → **`PaymentRejected`**; `GET /api/products/{id}` muestra que el stock volvió.
-10. **Camino de fallo:** cortá PaymentService (Ctrl+C), creá una orden y confirmala → **503** y `GET /api/orders/{id}` sigue en `Pending`.
-    Volvé a levantar PaymentService, confirmá de nuevo → `Paid`.
-11. **Roles:** con el token del cliente, `GET /api/orders` → **403**. Con el del Admin → 200.
-
-También están los archivos `src/MiApp.WebApi/MiApp.WebApi.http` y
-`PaymentService/src/PaymentService.Api/PaymentService.Api.http` con todo el flujo listo para la extensión *REST Client* de VS Code.
-
-## 9. Arquitectura (igual en los dos proyectos)
-
-Clean Architecture con 4 capas. Regla de dependencia: **las flechas apuntan hacia el Dominio**.
-
-```
-Api / WebApi  ──▶  Application  ──▶  Domain
-     │                                 ▲
-     └──────▶  Infrastructure  ────────┘   (Infrastructure implementa interfaces de Domain/Application)
-```
-
-| Capa | E-commerce (`src/`) | PaymentService (`PaymentService/src/`) |
-|------|---------------------|----------------------------------------|
-| **Domain** (no depende de nada) | `Product`, `Order`, `OrderItem`, `User`, VOs `Email`/`Money`, excepciones, interfaces de repositorio | `Payment` (regla de aprobación), VO `Money`, `PaymentStatus`, `IPaymentRepository` |
-| **Application** (CQRS + MediatR + FluentValidation) | Commands: Register, Login, CrearProducto, CrearOrden, **ConfirmarOrden**, CambiarRol. Queries: productos y órdenes. Puerto `IPaymentClient` | Command `ProcessPayment`. Queries `GetPaymentByOrderId`, `GetAllPayments` |
-| **Infrastructure** | EF Core (`AppDbContext`, repositorios, migraciones), `JwtTokenService`, BCrypt, **`PaymentClient`** (HTTP), `DbInitializer` | EF Core (`PaymentDbContext`, `PaymentRepository`, migraciones) |
-| **Api** | Controllers, middleware de errores, JWT, Swagger, registro del `HttpClient` + Polly | `PaymentsController`, middleware de errores, validación JWT, Swagger |
-
-Paquetes EF Core en **8.0.11** en ambos proyectos.
-
-## 10. Migraciones
-
-| Proyecto | Migración | Qué genera |
-|----------|-----------|-----------|
-| E-commerce | `InitialCreate` | Tabla `Products` |
-| E-commerce | `AddAuthAndOrders` | Tablas `Categories`, `Users` (email único), `Orders`, `OrderItems` |
-| E-commerce | `AddPaymentInfoToOrders` | Columnas `TransactionId`, `PaymentProcessedAt` en `Orders` + índice `IX_Orders_UserId` |
-| PaymentService | `InitialCreate` | Tabla `Payments` (índice único en `OrderId`, columnas `Amount`/`Currency` del VO Money) |
-
-Crear una migración nueva (ejemplo e-commerce):
-```bash
-dotnet ef migrations add NombreMigracion --project src/MiApp.Infrastructure --startup-project src/MiApp.WebApi
-```
-PaymentService:
-```bash
-dotnet ef migrations add NombreMigracion --project PaymentService/src/PaymentService.Infrastructure --startup-project PaymentService/src/PaymentService.Api
-```
-
-## 11. Notas y limitaciones
-
-- Las soluciones están en formato `.sln` (compatible con el SDK de .NET 8; el formato `.slnx` necesita SDK 9+).
-- La entidad `Category` existe en el dominio y en la base (ejercicio de la Unidad 4) pero ningún endpoint la usa todavía.
-- MediatR 14 requiere licencia para uso comercial; para este trabajo académico no aplica.
-- Si tenés una `miapp.db` vieja de antes del trabajo final y algo no cuadra, borrala: se vuelve a crear sola al arrancar.
+Built as the final project of the Backend course (Software Development Technician, Universidad Católica de Cuyo, 2026),
+then extended with automated tests, containers and CI.

@@ -13,6 +13,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PaymentService.Infrastructu
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PaymentService.Api", "src\PaymentService.Api\PaymentService.Api.csproj", "{851C9CB5-E135-4378-B532-90F904E30838}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PaymentService.UnitTests", "tests\PaymentService.UnitTests\PaymentService.UnitTests.csproj", "{7B17DA51-19F3-4311-BDE0-2774182B5624}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -71,6 +75,18 @@ Global
 		{851C9CB5-E135-4378-B532-90F904E30838}.Release|x64.Build.0 = Release|Any CPU
 		{851C9CB5-E135-4378-B532-90F904E30838}.Release|x86.ActiveCfg = Release|Any CPU
 		{851C9CB5-E135-4378-B532-90F904E30838}.Release|x86.Build.0 = Release|Any CPU
+		{7B17DA51-19F3-4311-BDE0-2774182B5624}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7B17DA51-19F3-4311-BDE0-2774182B5624}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7B17DA51-19F3-4311-BDE0-2774182B5624}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7B17DA51-19F3-4311-BDE0-2774182B5624}.Debug|x64.Build.0 = Debug|Any CPU
+		{7B17DA51-19F3-4311-BDE0-2774182B5624}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7B17DA51-19F3-4311-BDE0-2774182B5624}.Debug|x86.Build.0 = Debug|Any CPU
+		{7B17DA51-19F3-4311-BDE0-2774182B5624}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7B17DA51-19F3-4311-BDE0-2774182B5624}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7B17DA51-19F3-4311-BDE0-2774182B5624}.Release|x64.ActiveCfg = Release|Any CPU
+		{7B17DA51-19F3-4311-BDE0-2774182B5624}.Release|x64.Build.0 = Release|Any CPU
+		{7B17DA51-19F3-4311-BDE0-2774182B5624}.Release|x86.ActiveCfg = Release|Any CPU
+		{7B17DA51-19F3-4311-BDE0-2774182B5624}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -80,5 +96,6 @@ Global
 		{AF6E8597-D218-426E-8CC7-40849FAD60E2} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{0A3D9B16-C5FB-447C-BC91-659F106C1EB5} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{851C9CB5-E135-4378-B532-90F904E30838} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{7B17DA51-19F3-4311-BDE0-2774182B5624} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

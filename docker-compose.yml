@@ -1,0 +1,31 @@
+# Local demo: both services, each with its own SQLite database in a volume.
+# The JWT secret and admin password below are for local use only.
+x-jwt: &jwt
+  JwtSettings__Secret: ${JWT_SECRET:-local-demo-secret-change-me-at-least-32-chars}
+  ASPNETCORE_ENVIRONMENT: Development   # enables Swagger UI
+
+services:
+  payments:
+    build: ./PaymentService
+    ports: ["7200:7200"]
+    environment:
+      <<: *jwt
+      ConnectionStrings__DefaultConnection: Data Source=/data/payments.db
+    volumes: [payments-data:/data]
+
+  ecommerce:
+    build: .
+    ports: ["7100:7100"]
+    environment:
+      <<: *jwt
+      ConnectionStrings__DefaultConnection: Data Source=/data/miapp.db
+      Services__Payment: http://payments:7200/
+      SeedAdmin__Name: Administrador
+      SeedAdmin__Email: admin@sistema.com
+      SeedAdmin__Password: Admin123!
+    volumes: [ecommerce-data:/data]
+    depends_on: [payments]
+
+volumes:
+  payments-data:
+  ecommerce-data:
